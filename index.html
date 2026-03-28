@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Retirement">
+<title>Retirement Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070c18;
+    --bg2: #0b1525;
+    --surface: rgba(255,255,255,0.025);
+    --border: rgba(255,255,255,0.07);
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --dim: #334155;
+    --green: #4ade80;
+    --blue: #60a5fa;
+    --pink: #f472b6;
+    --purple: #a78bfa;
+    --yellow: #fbbf24;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: linear-gradient(140deg, var(--bg) 0%, var(--bg2) 55%, #080f1e 100%);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    padding-bottom: 60px;
+  }
+
+  /* Header */
+  .header {
+    background: rgba(255,255,255,0.015);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .header-title-eyebrow { font-size: 10px; letter-spacing: 3px; color: var(--green); text-transform: uppercase; margin-bottom: 3px; }
+  .header-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; }
+  .header-stats { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .header-stat label { font-size: 10px; color: var(--muted); display: block; margin-bottom: 2px; }
+  .header-stat span { font-family: 'DM Mono', monospace; font-size: 16px; }
+  .save-indicator { font-size: 10px; color: var(--green); opacity: 0; transition: opacity 0.3s; }
+  .save-indicator.show { opacity: 1; }
+
+  /* Spouse toggle */
+  .spouse-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 7px 13px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .spouse-btn.active { background: rgba(167,139,250,0.12); border-color: rgba(167,139,250,0.35); color: var(--purple); }
+
+  /* Main */
+  .main { max-width: 980px; margin: 0 auto; padding: 20px 16px; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 14px;
+    transition: border-color 0.2s;
+  }
+  .card-eyebrow {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 16px;
+  }
+
+  /* Timeline */
+  .timeline-grid { display: grid; gap: 20px; }
+  .age-control { display: flex; flex-direction: column; gap: 8px; }
+  .age-control label { font-size: 11px; color: var(--muted); }
+  .age-row { display: flex; align-items: center; gap: 10px; }
+  .age-val { font-family: 'DM Mono', monospace; font-size: 20px; min-width: 34px; text-align: center; }
+  .age-sub { font-size: 10px; color: var(--green); }
+
+  /* Stepper btn */
+  .step-btn {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #94a3b8; cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.15s;
+    user-select: none; -webkit-user-select: none;
+  }
+  .step-btn:active { background: rgba(255,255,255,0.12); }
+
+  /* Account cards grid */
+  .accounts-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 640px) { .accounts-grid { grid-template-columns: 1fr; } }
+
+  .account-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .account-glow {
+    position: absolute; top: 0; right: 0; width: 80px; height: 80px;
+    pointer-events: none;
+    border-radius: 0 16px 0 0;
+  }
+  .account-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .account-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .account-name { font-size: 13px; font-weight: 600; }
+  .person-label { font-size: 10px; letter-spacing: 1px; margin-bottom: 6px; }
+  .field-row { display: flex; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 10px; color: var(--muted); }
+  .max-btn {
+    background: transparent; border: none; cursor: pointer;
+    font-size: 10px; padding: 0; margin-top: 3px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .proj-line { font-size: 11px; color: var(--muted); margin: 8px 0; }
+  .divider { border: none; border-top: 1px solid rgba(255,255,255,0.05); margin: 10px 0; }
+  .rates-row { display: flex; gap: 12px; }
+
+  /* Number Input */
+  .num-wrap { position: relative; display: inline-flex; align-items: center; }
+  .num-prefix { position: absolute; left: 9px; color: var(--muted); font-size: 12px; pointer-events: none; z-index: 1; }
+  .num-suffix { position: absolute; right: 8px; color: var(--muted); font-size: 12px; pointer-events: none; z-index: 1; }
+  .num-input {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .num-input:focus { border-color: rgba(255,255,255,0.28); }
+  .num-input.dollar { padding: 7px 8px 7px 20px; width: 118px; }
+  .num-input.pct { padding: 7px 20px 7px 10px; width: 68px; }
+
+  /* Two-column */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* Kids & Expense boxes */
+  .info-box { background: rgba(255,255,255,0.04); border-radius: 8px; padding: 10px 14px; margin-top: 10px; }
+  .info-box p { font-size: 11px; color: #94a3b8; line-height: 1.7; }
+  .info-box span { font-family: 'DM Mono', monospace; font-size: 13px; }
+
+  /* Kids counter row */
+  .kids-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .kids-row span.label { font-size: 12px; color: #94a3b8; }
+  .kids-num { font-family: 'DM Mono', monospace; font-size: 22px; min-width: 28px; text-align: center; }
+
+  /* Adequacy */
+  .adequacy-card { border-radius: 16px; padding: 22px 22px; margin-bottom: 14px; }
+  .adequacy-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; gap: 14px; }
+  .adequacy-pct { font-family: 'DM Mono', monospace; font-size: 40px; font-weight: 700; line-height: 1; }
+  .adequacy-label { font-size: 12px; margin-top: 6px; }
+  .adequacy-details { display: flex; gap: 24px; flex-wrap: wrap; }
+  .adequacy-detail label { font-size: 10px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .adequacy-detail span { font-family: 'DM Mono', monospace; font-size: 15px; }
+  .progress-bar { background: rgba(255,255,255,0.06); border-radius: 6px; height: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 6px; transition: width 0.7s cubic-bezier(.4,0,.2,1); }
+< truncated lines 191-516 >
+      </div>
+      <div class="proj-line" id="${k}_spProj">→ <span style="color:#a78bfa;font-family:'DM Mono',monospace">$0</span> at ${S.spouseRetireAge}</div>
+      ` : ''}
+
+      <hr class="divider">
+      <div class="rates-row">
+        <div class="field">
+          <label>Pre-ret. return</label>
+          <div class="num-wrap">
+            <input class="num-input pct" id="${k}_preRate" value="${acc.preRate}" oninput="recalc()" onblur="recalc()">
+            <span class="num-suffix">%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Post-ret. return</label>
+          <div class="num-wrap">
+            <input class="num-input pct" id="${k}_postRate" value="${acc.postRate}" oninput="recalc()" onblur="recalc()">
+            <span class="num-suffix">%</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setMax(k, who) {
+  const id = `${k}_${who}Contrib`;
+  const el = document.getElementById(id);
+  if (el) { el.value = MAX_CONTRIB[k].toLocaleString('en-US'); recalc(); }
+}
+
+// ─── RECALC ───────────────────────────────────────────────────────────────────
+function recalc() {
+  const keys = Object.keys(S.accounts);
+  let myTotal=0, spTotal=0, todayTotal=0;
+
+  keys.forEach(k => {
+    const myBal    = getVal(`${k}_myBal`);
+    const myContrib= getVal(`${k}_myContrib`);
+    const spBal    = getVal(`${k}_spBal`);
+    const spContrib= getVal(`${k}_spContrib`);
+    const preRate  = getVal(`${k}_preRate`);
+    const postRate = getVal(`${k}_postRate`);
+    const color    = COLORS[k].main;
+
+    const myProj = project(myBal, myContrib, preRate, postRate, S.myAge, S.myRetireAge, S.myRetireAge);
+    const spProj = S.hasSpouse ? project(spBal, spContrib, preRate, postRate, S.spouseAge, S.spouseRetireAge, S.spouseRetireAge) : 0;
+
+    myTotal += myProj;
+    spTotal += spProj;
+    todayTotal += myBal + (S.hasSpouse ? spBal : 0);
+
+    // Update proj lines
+    const myEl = document.getElementById(`${k}_myProj`);
+    if (myEl) myEl.innerHTML = `→ <span style="color:${color};font-family:'DM Mono',monospace">${fmt(myProj)}</span> at ${S.myRetireAge}`;
+    const spEl = document.getElementById(`${k}_spProj`);
+    if (spEl) spEl.innerHTML = `→ <span style="color:#a78bfa;font-family:'DM Mono',monospace">${fmt(spProj)}</span> at ${S.spouseRetireAge}`;
+  });
+
+  const combinedSavings = myTotal + spTotal;
+
+  // Header
+  document.getElementById('hdr-today').textContent = fmt(todayTotal);
+  document.getElementById('hdr-retire').textContent = fmt(combinedSavings);
+
+  // Kids
+  const numKids = parseInt(document.getElementById('kidsNum').textContent)||0;
+  const kidCost = numKids > 0 ? (getVal('kidCostPerYear')*18 + getVal('collegePerKid'))*numKids : 0;
+  if (numKids>0) document.getElementById('kidsTotalFmt').textContent = fmt(kidCost);
+
+  // Expenses
+  const monthlyExp = getVal('monthlyExpense');
+  const mySS = getVal('mySS');
+  const spSS = S.hasSpouse ? getVal('spouseSS') : 0;
+  const monthlyGap = Math.max(0, monthlyExp - mySS - spSS);
+  const retireYears = Math.max(0, S.projAge - S.myRetireAge);
+  const retireNeed = monthlyGap * 12 * retireYears;
+  const totalNeeded = retireNeed + kidCost;
+
+  document.getElementById('monthlyGapFmt').textContent = fmt(monthlyGap)+'/mo';
+  document.getElementById('retireNeedFmt').textContent = fmt(retireNeed);
+
+  // Adequacy
+  const pct = totalNeeded > 0 ? (combinedSavings/totalNeeded)*100 : 100;
+  const color = pct>=100?'#4ade80':pct>=75?'#facc15':'#f87171';
+  const label = pct>=120?'Well Funded 🎉':pct>=100?'On Track ✓':pct>=75?'Needs Attention ⚠':'Underfunded ✗';
+
+  document.getElementById('adequacyCard').style.background = `rgba(255,255,255,0.025)`;
+  document.getElementById('adequacyCard').style.border = `1px solid ${color}33`;
+  document.getElementById('adequacyPct').textContent = Math.round(pct)+'%';
+  document.getElementById('adequacyPct').style.color = color;
+  document.getElementById('adequacyLabel').textContent = label;
+  document.getElementById('adequacyLabel').style.color = color;
+  document.getElementById('adRetireNeed').textContent = fmt(retireNeed);
+  document.getElementById('adKidsCost').textContent = fmt(kidCost);
+  document.getElementById('adTotalNeed').textContent = fmt(totalNeeded);
+  document.getElementById('adTotalNeed').style.color = color;
+  document.getElementById('adProjected').textContent = fmt(combinedSavings);
+  document.getElementById('progressFill').style.width = Math.min(100,pct)+'%';
+  document.getElementById('progressFill').style.background = `linear-gradient(90deg,${color}88,${color})`;
+  document.getElementById('progressFill').style.boxShadow = `0 0 10px ${color}55`;
+
+  const sn = document.getElementById('shortfallNote');
+  if (pct < 100) {
+    const shortfall = totalNeeded - combinedSavings;
+    sn.textContent = `Shortfall: ${fmt(shortfall)} — consider increasing contributions, delaying retirement, or reducing expenses.`;
+    sn.style.display = 'block';
+  } else { sn.style.display = 'none'; }
+
+  // Summary strip
+  const myContribTotal = keys.reduce((s,k) => s+(getVal(`${k}_myContrib`)||0), 0);
+  const spContribTotal = S.hasSpouse ? keys.reduce((s,k) => s+(getVal(`${k}_spContrib`)||0), 0) : 0;
+  const items = [
+    { label:'My Annual Contrib', val:myContribTotal, color:'#4ade80' },
+    ...(S.hasSpouse ? [{ label:'Spouse Annual Contrib', val:spContribTotal, color:'#a78bfa' }] : []),
+    { label:'Kids Total Cost', val:kidCost, color:'#fbbf24' },
+    { label:'Total Needed', val:totalNeeded, color:'#f472b6' },
+  ];
+  const strip = document.getElementById('summaryStrip');
+  strip.style.gridTemplateColumns = `repeat(${items.length},1fr)`;
+  strip.innerHTML = items.map(({label,val,color})=>`
+    <div class="summary-item">
+      <label>${label}</label>
+      <span style="color:${color}">${fmt(val)}</span>
+    </div>`).join('');
+}
+
+// ─── KIDS ────────────────────────────────────────────────────────────────────
+function stepKids(delta) {
+  const el = document.getElementById('kidsNum');
+  const cur = parseInt(el.textContent)||0;
+  const next = Math.max(0, cur+delta);
+  el.textContent = next;
+  document.getElementById('kidsFields').style.display = next>0?'block':'none';
+  document.getElementById('kidsEmpty').style.display = next===0?'block':'none';
+  recalc(); save();
+}
+
+// ─── SPOUSE ──────────────────────────────────────────────────────────────────
+function toggleSpouse() {
+  S.hasSpouse = !S.hasSpouse;
+  const btn = document.getElementById('spouseToggle');
+  btn.textContent = S.hasSpouse ? '👫 Spouse ON' : '+ Add Spouse';
+  btn.classList.toggle('active', S.hasSpouse);
+  document.getElementById('spouseSSField').style.display = S.hasSpouse ? 'block' : 'none';
+  renderTimeline();
+  renderAccounts();
+  recalc();
+  save();
+}
+
+// ─── AUTO-SAVE on input ───────────────────────────────────────────────────────
+let saveTimer;
+document.addEventListener('input', () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); });
+document.addEventListener('change', () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); });
+
+// ─── RESTORE STATE TO DOM after load ─────────────────────────────────────────
+function restoreState() {
+  // Spouse
+  if (S.hasSpouse) {
+    const btn = document.getElementById('spouseToggle');
+    btn.textContent = '👫 Spouse ON';
+    btn.classList.add('active');
+    document.getElementById('spouseSSField').style.display = 'block';
+  }
+  // Kids
+  const kn = document.getElementById('kidsNum');
+  kn.textContent = S.numKids || 0;
+  if (S.numKids > 0) {
+    document.getElementById('kidsFields').style.display = 'block';
+    document.getElementById('kidsEmpty').style.display = 'none';
+  }
+  // Misc fields
+  const misc = ['kidCostPerYear','collegePerKid','monthlyExpense','mySS','spouseSS'];
+  misc.forEach(k => {
+    const el = document.getElementById(k);
+    if (el && S[k] !== undefined) el.value = S[k].toLocaleString('en-US');
+  });
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+load();
+renderTimeline();
+renderAccounts();
+restoreState();
+recalc();
+</script>
+</body>
+</html>
